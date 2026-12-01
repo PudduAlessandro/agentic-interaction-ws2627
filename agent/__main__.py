@@ -10,10 +10,10 @@ from .config import load_settings, SYSTEM_PROMPT, Condition
 
 from openai import OpenAI
 
+global settings
+
 class StepLimitExceeded(RuntimeError):
     """Raised when an agent run reaches its maximum number of tool calls."""
-
-settings = load_settings()
 
 AVAILABLE_TOOLS = READ_TOOLS + WRITE_TOOLS
 
@@ -95,6 +95,17 @@ def execute_tool_calls(tool_calls, messages,step_count) -> int:
 def main() -> int:
     if len(sys.argv) < 2:
         print("Usage: python -m agent '<question>'", file=sys.stderr)
+        return 2
+
+    global settings
+    try:
+        settings = load_settings()
+    except (RuntimeError, ValueError) as error:
+        print(
+            f"Configuration error: {error}\n"
+            "Please set the system environment variable CONDITION to either 'preview' or 'direct' via agent/.env or the terminal.",
+            file=sys.stderr,
+        )
         return 2
 
     # Read prompt from user input in command line
