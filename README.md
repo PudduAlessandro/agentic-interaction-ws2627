@@ -6,6 +6,9 @@ The agent is currently able to retrieve information from a specified endpoint ab
 - Calendar appointments for one or multiple dates at once
 - Weather information for a given location on a given date
 - List train connections between two locations for a specified day
+- Write new appointments to a local calendar file
+  - Either directly by setting `CONDITION=direct` within the environmental variables
+  - Or only after approval when setting `CONDITION=preview`
 
 ## Setup & How to Run
 1. Clone using `git clone https://github.com/PudduAlessandro/agentic-interaction-ws2627.git`
@@ -16,6 +19,7 @@ OPENAI_BASE_URL=<Base URL to model endpoint>
 MODEL=<Model name>
 OPENAI_API_KEY=<Your API key>
 DATA_BASE_URL=<Base URL to data endpoint>
+CONDITION=<'preview' OR 'direct'>
 ```
 4. Run the agent via CLI from the cloned directory using `python -m agent <prompt>`
 
