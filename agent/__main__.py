@@ -1,10 +1,11 @@
+import argparse
 import json
 import os
 import sys
 import time
 
 from .logging import log_event, log_error
-from .read_tools import READ_TOOLS, READ_TOOL_FUNCTIONS, normalize_date
+from .read_tools import READ_TOOLS, READ_TOOL_FUNCTIONS, normalize_date, read_context
 from .write_tools import WRITE_TOOLS, WRITE_TOOL_HANDLERS
 from .config import load_settings, SYSTEM_PROMPT, Condition
 
@@ -93,11 +94,20 @@ def execute_tool_calls(tool_calls, messages,step_count) -> int:
 
 
 def main() -> int:
-    if len(sys.argv) < 2:
-        print("Usage: python -m agent '<question>'", file=sys.stderr)
-        return 2
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--trigger", action="store_true", help="Run using context signal")
+    parser.add_argument("prompt", nargs="*", help="Run using prompt from user")
+    args = parser.parse_args()
 
     global settings
+    prompt = " ".join(args.prompt) if args.prompt else None
+    if args.trigger == bool(prompt):
+        parser.error("Provide either a prompt or --trigger, not both")
+
+    if not args.prompt and not args.trigger:
+        parser.error("Provide either a prompt or --trigger")
+
+
     try:
         settings = load_settings()
     except (RuntimeError, ValueError) as error:
@@ -108,8 +118,9 @@ def main() -> int:
         )
         return 2
 
+    context = read_context(settings.data_base_url)
+
     # Read prompt from user input in command line
-    prompt = " ".join(sys.argv[1:]).strip()
     model = os.environ.get("MODEL", "")
     log_event("user_task", settings.model, time.perf_counter(),"agent",{"prompt": prompt}, settings.condition.value)
 
@@ -118,10 +129,17 @@ def main() -> int:
         base_url=settings.openai_base_url,
     )
 
-    messages = [
-        {"role": "system","content": SYSTEM_PROMPT,},
-        {"role": "user","content": prompt},
-    ]
+    if args.prompt:
+        prompt = " ".join(args.prompt)
+        messages = [
+            {"role": "system", "content": SYSTEM_PROMPT },
+            {"role": "user", "content": prompt},
+        ]
+    elif args.trigger:
+        messages = [
+            {"role": "system", "content": SYSTEM_PROMPT },
+            {"role": "user", "content": f"Act according to the following context data: {context}."},
+        ]
 
     model_args = {"message_count": len(messages), "has_tools": True}
     log_event("tool_call", settings.model, time.perf_counter(),"chat.completions.create", model_args, settings.condition.value)
