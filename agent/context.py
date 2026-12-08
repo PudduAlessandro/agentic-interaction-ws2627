@@ -13,6 +13,15 @@ class Context:
     home: str
     signals: list
 
+    def to_dict(self) -> dict:
+        return {
+            "now": self.now,
+            "quiet_hours": self.quiet_hours,
+            "home": self.home,
+            "signals": self.signals,
+        }
+
+
 def set_context(data_base_url: str) -> Context:
     context_data = read_context(data_base_url)
     context_json = json.loads(context_data)
@@ -21,7 +30,7 @@ def set_context(data_base_url: str) -> Context:
     else:
         now = context_json.get("now")
 
-    quiet_hours = context_json.get("quiet_hours", [{"start": "00:00", "end": "08:00"}])
+    quiet_hours = context_json.get("quiet_hours", ["00:00", "08:00"])
     home = context_json.get("home", "")
     signals = context_json.get("signals", [])
 
@@ -57,4 +66,3 @@ def read_context(data_base_url: str) -> str:
         raise RuntimeError("The context endpoint was unavailable or returned a non-JSON response") from error
 
     return json.dumps(data, ensure_ascii=False)
-

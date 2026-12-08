@@ -1,6 +1,5 @@
 import argparse
 import json
-import os
 import sys
 import time
 
@@ -9,6 +8,7 @@ from .read_tools import READ_TOOLS, READ_TOOL_FUNCTIONS, normalize_date
 from .write_tools import WRITE_TOOLS, WRITE_TOOL_HANDLERS
 from .context import are_quiet_hours, set_context
 from .config import load_settings, SYSTEM_PROMPT, Condition
+from .trigger import run_trigger
 
 from openai import OpenAI
 
@@ -122,29 +122,67 @@ def main() -> int:
     context = set_context(settings.data_base_url)
 
     # Read prompt from user input in command line
-    model = os.environ.get("MODEL", "")
-    log_event("user_task", settings.model, time.perf_counter(),"agent",{"prompt": prompt}, settings.condition.value)
+    model = settings.model
+    log_event(
+        "user_task",
+        settings.model,
+        time.perf_counter(),
+        "agent",
+        {
+            "source": "trigger" if args.trigger else "prompt",
+            "prompt": prompt,
+            "signals": context.signals if args.trigger else [],
+        },
+        settings.condition.value,
+    )
+
+    if args.trigger:
+        if are_quiet_hours(context.now, context.quiet_hours):
+            log_event(
+                "trigger_skipped",
+                settings.model,
+                time.perf_counter(),
+                "agent",
+                {
+                    "reason": "quiet_hours",
+                    "now": context.now,
+                    "signals": context.signals,
+                },
+                settings.condition.value,
+            )
+            print("Current time is within quiet hours. No action will be taken.")
+            return 0
+
+        if not context.signals:
+            log_event(
+                "trigger_skipped",
+                settings.model,
+                time.perf_counter(),
+                "agent",
+                {
+                    "reason": "no_signals",
+                    "now": context.now,
+                    "signals": context.signals,
+                },
+                settings.condition.value,
+            )
+            print("No context signals found. No action will be taken.")
+            return 0
+
+        client = OpenAI(
+            api_key=settings.openai_api_key,
+            base_url=settings.openai_base_url,
+        )
+        return run_trigger(context, client, settings, execute_tool_calls)
 
     client = OpenAI(
         api_key=settings.openai_api_key,
         base_url=settings.openai_base_url,
     )
-
-    if args.prompt:
-        prompt = " ".join(args.prompt)
-        messages = [
-            {"role": "system", "content": SYSTEM_PROMPT },
-            {"role": "user", "content": prompt},
-        ]
-    elif args.trigger:
-        if are_quiet_hours(context.now, context.quiet_hours):
-            print("Current time is within quiet hours. No action will be taken.")
-            return 0
-
-        messages = [
-            {"role": "system", "content": SYSTEM_PROMPT },
-            {"role": "user", "content": f"Act according to the following context data: {context}. If a task is necessary or required for a context signal, perform it."},
-        ]
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": prompt},
+    ]
 
     model_args = {"message_count": len(messages), "has_tools": True}
     log_event("tool_call", settings.model, time.perf_counter(),"chat.completions.create", model_args, settings.condition.value)
