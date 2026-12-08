@@ -143,7 +143,7 @@ def main() -> int:
 
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT },
-            {"role": "user", "content": f"Act according to the following context data: {context}."},
+            {"role": "user", "content": f"Act according to the following context data: {context}. If a task is necessary or required for a context signal, perform it."},
         ]
 
     model_args = {"message_count": len(messages), "has_tools": True}
