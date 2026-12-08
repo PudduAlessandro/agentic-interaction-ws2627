@@ -5,8 +5,9 @@ import sys
 import time
 
 from .logging import log_event, log_error
-from .read_tools import READ_TOOLS, READ_TOOL_FUNCTIONS, normalize_date, read_context
+from .read_tools import READ_TOOLS, READ_TOOL_FUNCTIONS, normalize_date
 from .write_tools import WRITE_TOOLS, WRITE_TOOL_HANDLERS
+from .context import are_quiet_hours, set_context
 from .config import load_settings, SYSTEM_PROMPT, Condition
 
 from openai import OpenAI
@@ -118,7 +119,7 @@ def main() -> int:
         )
         return 2
 
-    context = read_context(settings.data_base_url)
+    context = set_context(settings.data_base_url)
 
     # Read prompt from user input in command line
     model = os.environ.get("MODEL", "")
@@ -136,6 +137,10 @@ def main() -> int:
             {"role": "user", "content": prompt},
         ]
     elif args.trigger:
+        if are_quiet_hours(context.now, context.quiet_hours):
+            print("Current time is within quiet hours. No action will be taken.")
+            return 0
+
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT },
             {"role": "user", "content": f"Act according to the following context data: {context}."},

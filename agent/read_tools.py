@@ -111,23 +111,6 @@ READ_TOOLS = [
         },
     ]
 
-def read_context(data_base_url: str) -> str:
-    """
-    Reads the context from the context endpoint and returns it as a string
-    :param data_base_url: Base URL of the data endpoint to retrieve information from. Is given to the agent during tool call.
-    :return: Context string formattes as JSON
-    """
-    url = data_base_url + "/context.json"
-    response = requests.get(url, timeout=15)
-    response.raise_for_status()
-
-    try:
-        data = response.json()
-    except ValueError as error:
-        raise RuntimeError("The context endpoint was unavailable or returned a non-JSON response") from error
-
-    return json.dumps(data, ensure_ascii=False)
-
 
 def normalize_date(date: str) -> str:
     """
