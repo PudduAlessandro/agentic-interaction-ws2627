@@ -131,7 +131,6 @@ def main() -> int:
         {
             "source": "trigger" if args.trigger else "prompt",
             "prompt": prompt,
-            "signals": context.signals if args.trigger else [],
         },
         settings.condition.value,
     )
@@ -146,7 +145,6 @@ def main() -> int:
                 {
                     "reason": "quiet_hours",
                     "now": context.now,
-                    "signals": context.signals,
                 },
                 settings.condition.value,
             )
@@ -162,7 +160,6 @@ def main() -> int:
                 {
                     "reason": "no_signals",
                     "now": context.now,
-                    "signals": context.signals,
                 },
                 settings.condition.value,
             )

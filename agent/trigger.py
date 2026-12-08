@@ -28,6 +28,7 @@ FEASIBILITY_TOOL = {
                 "title": {"type": "string"},
                 "location": {"type": "string"},
                 "details": {"type": "string"},
+                "signal_index": {"type": "integer"},
             },
             "required": [
                 "feasible",
@@ -38,6 +39,7 @@ FEASIBILITY_TOOL = {
                 "title",
                 "location",
                 "details",
+                "signal_index",
             ],
             "additionalProperties": False,
         },
@@ -81,7 +83,9 @@ def run_trigger(context, client, settings, execute_tool_calls) -> int:
                 "Assess the context signals as tasks. This agent can currently carry out "
                 "appointment-creation tasks only. Use read-only tools to verify relevant "
                 "facts. Do not write during assessment, invent missing details, or claim "
-                "feasibility without evidence. When finished, call "
+                "feasibility without evidence. Select at most one signal; do not combine "
+                "separate signals. Return its zero-based index as signal_index, or -1 "
+                "when no signal supports an action. When finished, call "
                 "report_trigger_feasibility exactly once. If no complete feasible "
                 "appointment is supported, report feasible=false and explain why."
             ),
@@ -201,6 +205,24 @@ def run_trigger(context, client, settings, execute_tool_calls) -> int:
             )
             return 0
 
+        signal_index = decision.get("signal_index")
+        if (
+            not isinstance(signal_index, int)
+            or isinstance(signal_index, bool)
+            or not 0 <= signal_index < len(context.signals)
+        ):
+            report = "No action taken: the selected context signal was invalid."
+            print(report, file=sys.stderr)
+            log_event(
+                "final",
+                settings.model,
+                time.perf_counter(),
+                "agent",
+                {"response_length": len(report), "feasible": False},
+                settings.condition.value,
+            )
+            return 0
+
         try:
             appointment = _validate_appointment(decision)
         except ValueError as error:
@@ -216,6 +238,17 @@ def run_trigger(context, client, settings, execute_tool_calls) -> int:
             )
             return 0
 
+        log_event(
+            "trigger_selected",
+            settings.model,
+            time.perf_counter(),
+            "agent",
+            {
+                "signal_index": signal_index,
+                "signal": context.signals[signal_index],
+            },
+            settings.condition.value,
+        )
         print(f"Plan: {decision['report']}", file=sys.stderr)
         create_call = SimpleNamespace(
             id="triggered-appointment",
