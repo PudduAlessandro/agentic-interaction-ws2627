@@ -14,7 +14,7 @@ log_path = logs_dir / f"{run_id}.jsonl"
 def log_event(event: str, model: str, started_at: float | int,tool: str,args: dict, condition: str) -> None:
     """
     Calls write_log to log an event to the log file of the current run
-    :param event: Type of event ("user_task", "tool_call", "tool_result", "final")
+    :param event: Event type, including tool calls, results, errors, and guard blocks
     :param model: The model being used for the tool call
     :param started_at: Timestamp from when the event started
     :param tool: Name of the tool or function being called
@@ -39,7 +39,7 @@ def log_error(started_at: float | int, model: str, tool: str,args: dict, error: 
 def write_log(event: str, tool: str, args: dict, ok: bool, model: str, started_at: float | int, condition: str, error: str = None) -> None:
     """
     Writes a log entry to the log file of the current run
-    :param event: Type of occurred event (user_task, tool_call, tool_result, error, final)
+    :param event: Type of occurred event (user_task, tool_call, tool_result, guard_block, error, final)
     :param tool: Which tool or function was called; for user_task and final events, this is "agent"
     :param args: Arguments passed to the tool or function; for user_task and final events, this is the prompt
     :param ok: Whether the tool call was successful or not

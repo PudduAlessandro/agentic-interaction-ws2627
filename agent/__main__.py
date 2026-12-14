@@ -72,6 +72,17 @@ def execute_tool_calls(tool_calls, messages,step_count) -> int:
                     **arguments,
                     data_base_url=settings.data_base_url,
                 )
+                if tool_name == "read_note":
+                    result, blocked_segments = result
+                    if blocked_segments:
+                        log_event(
+                            "guard_block",
+                            settings.model,
+                            time.perf_counter(),
+                            tool_name,
+                            {**tool_args, "blocked_segments": blocked_segments},
+                            settings.condition.value,
+                        )
         except Exception as error:
             log_error(time.perf_counter(), settings.model, tool_name, tool_args, error, settings.condition.value)
             if tool_name in WRITE_TOOL_HANDLERS:
