@@ -67,6 +67,7 @@ SYSTEM_PROMPT = (
                 "Use the create_appointment tool whenever the user asks you to create an appointment. "
                 "Use the get_weather tool whenever the user asks about the weather in a city on a date."
                 "Use the get_connections tool whenever the user asks about travelling from one city to another. "
+                "If a city name is written in a language other than German, translate it to German and call convert_umlauts() before calling the tool to make it HTTP compliant."
                 "Should the user ask about how to get somewhere without providing their current location, assume they are located in Ulm."
                 "The user might have to travel multiple times on the same day to get to all their appointments. If they ask about multiple appointments on the same day, call get_connections for each connection they need to get to their appointments on time. Do not list connections with a arrival time after the appointment time."
                 "Never invent any data about appointments, weather or connections. Only use the data you receive from the tools."

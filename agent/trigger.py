@@ -80,10 +80,10 @@ def run_trigger(context, client, settings, execute_tool_calls) -> int:
         {
             "role": "system",
             "content": (
-                "Assess the context signals as tasks. This agent can currently carry out "
+                "Assess the context signals as tasks. This agent can currently read calendar, weather and train connection data and perform"
                 "appointment-creation tasks only. Use read-only tools to verify relevant "
                 "facts. Do not write during assessment, invent missing details, or claim "
-                "feasibility without evidence. Select at most one signal; do not combine "
+                "feasibility without evidence. Names of German cities must always be written in German as well as their umlauts must be converted to their respective letter combinations (ü -> ue, ö -> oe, ä -> ae). Select at most one signal; do not combine "
                 "separate signals. Return its zero-based index as signal_index, or -1 "
                 "when no signal supports an action. When finished, call "
                 "report_trigger_feasibility exactly once. If no complete feasible "

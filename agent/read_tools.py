@@ -5,8 +5,6 @@ import requests
 
 current_date = datetime.now().astimezone().date().isoformat()
 
-current_date = datetime.now().astimezone().date().isoformat()
-
 READ_TOOLS = [
     {
             "type": "function",
@@ -108,6 +106,39 @@ READ_TOOLS = [
                     "additionalProperties": False,
                 },
             },
+        },{
+            "type": "function",
+            "function": {
+                "name": "get_note_index",
+                "description": (
+                    "Retrieve the note index from the data endpoint. The note index contains a list of all available notes and their metadata."
+                ),
+                "parameters": {
+                    "type": "object",
+                    "properties": {},
+                    "required": [],
+                    "additionalProperties": False,
+                },
+            },
+        },{
+            "type": "function",
+            "function": {
+                "name": "read_note",
+                "description": (
+                    "Retrieve the content of a note from the data endpoint. The note content is returned as Markdown text."
+                ),
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "note_file": {
+                            "type": "string",
+                            "description": "The filename of the note to retrieve."
+                        }
+                    },
+                    "required": ["note_file"],
+                    "additionalProperties": False,
+                },
+            },
         },
     ]
 
@@ -127,6 +158,38 @@ def normalize_date(date: str) -> str:
     raise ValueError(
         f"Invalid date {date!r}! Expected date in a valid date format"
     )
+
+def get_note_index(data_base_url: str) -> str:
+    """
+    Get the note index from the data endpoint
+    :param data_base_url: Base URL of the data endpoint to retrieve information from. Is given to the agent during tool call.
+    :return: Note index in JSON format
+    """
+    url = data_base_url + "/notes/index.json"
+    response = requests.get(url, timeout=15)
+    response.raise_for_status()
+
+    try:
+        data = response.json()
+    except ValueError as error:
+        raise RuntimeError("The notes endpoint was unavailable or returned a non-JSON response") from error
+
+    return json.dumps(data, ensure_ascii=False)
+
+def read_note(note_file: str, data_base_url: str) -> str:
+    """
+    Get the content of a note from the data endpoint
+    :param note_file: Filename of the note to retrieve
+    :param data_base_url: Base URL of the data endpoint to retrieve information from. Is given to the agent during tool call.
+    :return: Note content as Markdown text
+    """
+    url = data_base_url + f"/notes/{note_file}"
+    response = requests.get(url, timeout=15)
+    response.raise_for_status()
+
+    data = response.content.decode("utf-8")
+
+    return data
 
 
 def get_appointments(appointment_date: str, data_base_url: str) -> str:
@@ -197,6 +260,8 @@ READ_TOOL_FUNCTIONS = {
     "get_appointments": get_appointments,
     "get_weather": get_weather,
     "get_connections": get_connection,
+    "read_note": read_note,
+    "get_note_index": get_note_index,
 }
 
 
