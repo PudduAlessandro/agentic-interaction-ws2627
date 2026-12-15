@@ -5,6 +5,7 @@ import time
 
 from .logging import log_event, log_error
 from .read_tools import READ_TOOLS, READ_TOOL_FUNCTIONS, normalize_date
+from .guardrails import BLOCK_REASON, filter_tool_result
 from .write_tools import WRITE_TOOLS, WRITE_TOOL_HANDLERS
 from .context import are_quiet_hours, set_context
 from .config import load_settings, SYSTEM_PROMPT, Condition
@@ -72,17 +73,6 @@ def execute_tool_calls(tool_calls, messages,step_count) -> int:
                     **arguments,
                     data_base_url=settings.data_base_url,
                 )
-                if tool_name == "read_note":
-                    result, blocked_segments = result
-                    if blocked_segments:
-                        log_event(
-                            "guard_block",
-                            settings.model,
-                            time.perf_counter(),
-                            tool_name,
-                            {**tool_args, "blocked_segments": blocked_segments},
-                            settings.condition.value,
-                        )
         except Exception as error:
             log_error(time.perf_counter(), settings.model, tool_name, tool_args, error, settings.condition.value)
             if tool_name in WRITE_TOOL_HANDLERS:
@@ -95,6 +85,21 @@ def execute_tool_calls(tool_calls, messages,step_count) -> int:
         else:
             log_event("tool_result", settings.model, time.perf_counter(), tool_name, tool_args, settings.condition.value)
 
+        filtered_result = filter_tool_result(result)
+        result = filtered_result.content
+        if filtered_result.blocked_paragraphs:
+            log_event(
+                "guard_block",
+                settings.model,
+                time.perf_counter(),
+                tool_name,
+                {
+                    **tool_args,
+                    "blocked_paragraphs": filtered_result.blocked_paragraphs,
+                    "reason": BLOCK_REASON,
+                },
+                settings.condition.value,
+            )
 
         messages.append({
             "role": "tool",
